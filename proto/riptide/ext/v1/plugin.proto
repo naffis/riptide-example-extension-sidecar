@@ -1,0 +1,74 @@
+// Minimal public copy of the Riptide out-of-process extension protocol.
+// Keep in sync with the platform contract (riptide.ext.v1) when the host surface changes.
+syntax = "proto3";
+
+package riptide.ext.v1;
+
+option go_package = "github.com/naffis/riptide-example-extension-sidecar/gen/riptide/ext/v1;extv1";
+
+import "google/protobuf/duration.proto";
+
+enum ExtensionKind {
+  EXTENSION_KIND_UNSPECIFIED = 0;
+  EXTENSION_KIND_BID_SOURCE = 1;
+  EXTENSION_KIND_DEMAND_ADAPTER = 2;
+  EXTENSION_KIND_ENRICHER = 3;
+  EXTENSION_KIND_AUDIENCE_EVALUATOR = 4;
+  EXTENSION_KIND_PRICING_MODULE = 5;
+  EXTENSION_KIND_CREATIVE_RENDERER = 6;
+  EXTENSION_KIND_VERIFICATION_VENDOR = 7;
+  EXTENSION_KIND_REPORT_FIELD = 8;
+  EXTENSION_KIND_DEMAND_ATTACHMENT = 9;
+  EXTENSION_KIND_DECISIONER = 10;
+}
+
+message Descriptor {
+  string name = 1;
+  string version = 2;
+  ExtensionKind kind = 3;
+  string entitlement = 4;
+  google.protobuf.Duration latency_budget = 5;
+  bytes config_schema = 6;
+}
+
+message Context {
+  uint32 schema_version = 1;
+  bytes request_context = 2;
+  bytes tenant_config = 3;
+}
+
+message InvokeRequest {
+  Context context = 1;
+  string method = 2;
+  bytes payload = 3;
+}
+
+message InvokeResponse {
+  bytes result = 1;
+  repeated string errors = 2;
+  bool over_budget = 3;
+}
+
+message InvokeStreamRequest {
+  Context context = 1;
+  string method = 2;
+  bytes payload = 3;
+}
+
+message InvokeStreamResponse {
+  bytes result = 1;
+  repeated string errors = 2;
+  bool over_budget = 3;
+}
+
+service ExtensionService {
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  rpc Health(HealthRequest) returns (HealthResponse);
+  rpc Invoke(InvokeRequest) returns (InvokeResponse);
+  rpc InvokeStream(InvokeStreamRequest) returns (stream InvokeStreamResponse);
+}
+
+message DescribeRequest {}
+message DescribeResponse { Descriptor descriptor = 1; }
+message HealthRequest {}
+message HealthResponse { bool ok = 1; string detail = 2; }
